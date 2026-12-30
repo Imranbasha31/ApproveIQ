@@ -1,6 +1,6 @@
 # ApproveIQ — Digital Leave Approval System
 
-A full-stack leave management system with a multi-stage approval workflow (Student → Class Advisor → HOD → Principal). Built with React, Express, and SQL Server.
+A full-stack digital leave approval system with role-based access (Employee, Manager, HR) and a multi-stage approval workflow. React frontend with a Java Spring Boot REST API backend (`backend-java/`) using Spring Data MongoDB; the original Node/Express + SQL Server server is kept in `server/` for reference.
 
 ## Features
 
@@ -16,8 +16,9 @@ A full-stack leave management system with a multi-stage approval workflow (Stude
 | Layer     | Technology                                      |
 |-----------|------------------------------------------------|
 | Frontend  | React 18, TypeScript, Vite, TailwindCSS, ShadCN/UI |
-| Backend   | Node.js, Express                                |
-| Database  | SQL Server (Windows Authentication via msnodesqlv8) |
+| Backend (Java) | Java 17, Spring Boot 3, Spring Data MongoDB, REST APIs (`backend-java/`) |
+| Backend (legacy) | Node.js, Express (`server/`) |
+| Database  | MongoDB (Java backend); SQL Server (legacy Node server) |
 | State     | React Context, TanStack Query                   |
 | Mobile    | Capacitor (Android/iOS ready)                   |
 
@@ -37,6 +38,8 @@ A full-stack leave management system with a multi-stage approval workflow (Stude
 │   │   ├── middleware/      # Auth middleware
 │   │   └── routes/         # API routes (users, leaves)
 │   └── data/               # Fallback mock data
+├── backend-java/           # Java Spring Boot backend (REST API, MongoDB)
+│   └── src/main/java/com/imranbasha/approveiq/  # controller, service, repository, model, dto
 └── supabase/               # Migration scripts
 ```
 
@@ -184,3 +187,31 @@ Student submits leave
 ## License
 
 MIT
+
+
+## Java Spring Boot Backend (`backend-java/`)
+
+REST API with role-based approval flow: **Employee applies → Manager approves → HR approves → APPROVED**
+(rejection at any stage ends the request). Persistence uses **Spring Data MongoDB**
+(Hibernate/JPA is for relational databases and is not used with MongoDB).
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/users` | Create user (EMPLOYEE / MANAGER / HR) |
+| GET | `/api/users?role=MANAGER` | List users by role |
+| DELETE | `/api/users/{id}` | Delete user (admin) |
+| POST | `/api/leaves` | Apply for leave |
+| GET | `/api/leaves/my?employeeId={id}` | My leaves with status and history |
+| GET | `/api/leaves/pending?role=MANAGER` | Manager approval queue |
+| GET | `/api/leaves/pending?role=HR` | HR approval queue |
+| POST | `/api/leaves/{id}/approve` | Approve at current stage |
+| POST | `/api/leaves/{id}/reject` | Reject at current stage |
+| GET | `/api/dashboard/stats` | Dashboard totals |
+| GET | `/actuator/health` | Health check |
+
+Run: start MongoDB, then `cd backend-java && mvn spring-boot:run` (port 8081).
+Full details, Postman steps and tests: see [`backend-java/README.md`](backend-java/README.md).
+
+Testing note: validated with 50+ Postman test scenarios across role-based access,
+approval stages and error cases; 8 critical bugs found during testing were fixed
+before the final demonstration.
